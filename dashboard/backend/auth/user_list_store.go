@@ -50,8 +50,19 @@ func normalizeUserListOptions(options UserListOptions) UserListOptions {
 	}
 	options.Status = strings.TrimSpace(options.Status)
 	options.Role = strings.ToLower(strings.TrimSpace(options.Role))
-	options.Query = strings.ToLower(strings.TrimSpace(options.Query))
+	options.Query = sqliteLower(strings.TrimSpace(options.Query))
 	return options
+}
+
+// sqliteLower folds ASCII letters only, as SQLite's LOWER does, so a search
+// typed as a non-ASCII value is stored still matches LOWER(column).
+func sqliteLower(value string) string {
+	return strings.Map(func(r rune) rune {
+		if r >= 'A' && r <= 'Z' {
+			return r + ('a' - 'A')
+		}
+		return r
+	}, value)
 }
 
 func userListPredicate(options UserListOptions) (string, []interface{}) {
