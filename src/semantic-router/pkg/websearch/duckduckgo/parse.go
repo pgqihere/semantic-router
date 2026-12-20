@@ -33,7 +33,8 @@ func parseResults(page string, maxResults int, logf func(string, ...any)) []Resu
 		snippetMatches = snippetAltPattern.FindAllStringSubmatch(page, -1)
 	}
 
-	for i := 0; i < len(linkMatches) && i < maxResults; i++ {
+	// The budget counts kept results: dropped links must not use it up.
+	for i := 0; i < len(linkMatches) && len(results) < maxResults; i++ {
 		if len(linkMatches[i]) < 3 {
 			continue
 		}
@@ -77,7 +78,10 @@ func parseSimpleResults(page string, maxResults int) []Result {
 
 	blocks := strings.Split(page, "result__body")
 	for i, block := range blocks {
-		if i == 0 || i > maxResults {
+		if len(results) >= maxResults {
+			break
+		}
+		if i == 0 {
 			continue
 		}
 
