@@ -605,6 +605,29 @@ func validateCanonicalModelRefs(path string, refs []ModelRef, aliases map[string
 	return nil
 }
 
+// validateCanonicalDomainModelScores checks that a domain's model_scores name
+// models the document declares. The static and Elo selectors look the scores
+// up by candidate model name, so a score for an unknown model never applies
+// and the selector quietly falls back to the first candidate. Like modelRefs,
+// a routing-only fragment that declares no models is not checked.
+func validateCanonicalDomainModelScores(path string, domains []Category, aliases map[string]CanonicalProviderModel, cards map[string]RoutingModel) error {
+	if len(aliases) == 0 {
+		return nil
+	}
+	for _, domain := range domains {
+		for _, modelScore := range domain.ModelScores {
+			if _, ok := aliases[modelScore.Model]; ok || aliasLoRAExists(modelScore.Model, aliases, cards) {
+				continue
+			}
+			return fmt.Errorf(
+				"%s.signals.domains[%s].model_scores references unknown model %q",
+				path, domain.Name, modelScore.Model,
+			)
+		}
+	}
+	return nil
+}
+
 func aliasLoRAExists(name string, aliases map[string]CanonicalProviderModel, cards map[string]RoutingModel) bool {
 	for _, alias := range aliases {
 		cardID := alias.Catalog
